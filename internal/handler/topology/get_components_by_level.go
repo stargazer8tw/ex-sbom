@@ -6,6 +6,7 @@ package topology
 
 import (
 	ssbom "ex-sbom/internal/service/sbom"
+	"ex-sbom/util/license"
 	"ex-sbom/util/msg"
 	"fmt"
 	"html"
@@ -51,10 +52,10 @@ func toLevelListResp(bom ssbom.FormattedSBOM) []levelInfo {
 				if info.Licences != "" {
 					// Unescape HTML entities and split by comma
 					unescaped := html.UnescapeString(info.Licences)
-					for license := range strings.SplitSeq(unescaped, ",") {
-						trimmed := strings.TrimSpace(license)
-						if trimmed != "" {
-							licenseMap[trimmed] = append(licenseMap[trimmed], component)
+					for l := range strings.SplitSeq(unescaped, ",") {
+						normalized := license.Normalize(l)
+						if normalized != "" {
+							licenseMap[normalized] = append(licenseMap[normalized], component)
 						}
 					}
 				}
