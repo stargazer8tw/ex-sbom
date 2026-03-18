@@ -8,19 +8,22 @@ import (
 	ssbom "ex-sbom/internal/service/sbom"
 	"ex-sbom/util/msg"
 	"fmt"
+	"html"
 	"net/http"
+	"strings"
 
 	"github.com/gin-gonic/gin"
 )
 
 type (
 	levelInfo struct {
-		Level                 int      `json:"level"`
-		Components            []string `json:"components"`
-		ComponentsWithVuln    []string `json:"components_with_vuln"`
-		ComponentsWithVulnDep []string `json:"components_with_vuln_dep"`
-		TotalComponents       int      `json:"total_components"`
-		TotalVulns            int      `json:"total_vulns"`
+		Level                 int                    `json:"level"`
+		Components            []string               `json:"components"`
+		ComponentsWithVuln    []string               `json:"components_with_vuln"`
+		ComponentsWithVulnDep []string               `json:"components_with_vuln_dep"`
+		TotalComponents       int                    `json:"total_components"`
+		TotalVulns            int                    `json:"total_vulns"`
+		Licenses              map[string][]string    `json:"licenses"`
 	}
 )
 
@@ -30,6 +33,7 @@ func toLevelListResp(bom ssbom.FormattedSBOM) []levelInfo {
 		var totalVulns int
 		var componentsWithVuln []string
 		var componentsWithVulnDep []string
+		licenseMap := make(map[string][]string)
 
 		for _, component := range components {
 			info, ok := bom.ComponentInfo[component]
@@ -43,6 +47,17 @@ func toLevelListResp(bom ssbom.FormattedSBOM) []levelInfo {
 				if info.ContainsVulnDep {
 					componentsWithVulnDep = append(componentsWithVulnDep, component)
 				}
+
+				if info.Licences != "" {
+					// Unescape HTML entities and split by comma
+					unescaped := html.UnescapeString(info.Licences)
+					for license := range strings.SplitSeq(unescaped, ",") {
+						trimmed := strings.TrimSpace(license)
+						if trimmed != "" {
+							licenseMap[trimmed] = append(licenseMap[trimmed], component)
+						}
+					}
+				}
 			}
 		}
 
@@ -53,6 +68,7 @@ func toLevelListResp(bom ssbom.FormattedSBOM) []levelInfo {
 			ComponentsWithVulnDep: componentsWithVulnDep,
 			TotalComponents:       len(components),
 			TotalVulns:            totalVulns,
+			Licenses:              licenseMap,
 		})
 	}
 
