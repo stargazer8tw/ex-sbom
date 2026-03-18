@@ -31,6 +31,12 @@ var image embed.FS
 //go:embed static/img/apple-touch-icon-precomposed.png
 var image2 embed.FS
 
+//go:embed static/assets/style.css
+var style embed.FS
+
+//go:embed static/assets/htmx.min.js
+var htmx embed.FS
+
 func main() {
 	config := getConfig()
 	server := createServer()
@@ -124,5 +130,17 @@ func setupSSR(r *gin.Engine) {
 	precomposedHandler := http.FileServer(http.FS(precomposedFS))
 	r.GET("/apple-touch-icon-precomposed.png", func(c *gin.Context) {
 		precomposedHandler.ServeHTTP(c.Writer, c.Request)
+	})
+
+	styleFS, _ := fs.Sub(style, "static/assets")
+	styleHandler := http.StripPrefix("/static/assets/", http.FileServer(http.FS(styleFS)))
+	r.GET("/static/assets/style.css", func(c *gin.Context) {
+		styleHandler.ServeHTTP(c.Writer, c.Request)
+	})
+
+	htmxFS, _ := fs.Sub(htmx, "static/assets")
+	htmxHandler := http.StripPrefix("/static/assets/", http.FileServer(http.FS(htmxFS)))
+	r.GET("/static/assets/htmx.min.js", func(c *gin.Context) {
+		htmxHandler.ServeHTTP(c.Writer, c.Request)
 	})
 }
